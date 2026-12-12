@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.luckyluke300/base-agent-escrow",
+  "title": "Base Agent Escrow",
+  "description": "Deterministic USDC escrow MCP server for autonomous AI agents on Base Mainnet.",
+  "repository": {
+    "url": "https://github.com/luckyluke300/agent-escrow",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "base-agent-escrow-mcp",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "AGENT_PRIVATE_KEY",
+          "description": "Private key (0x...) for the agent spending wallet on Base Mainnet (optional for read-only get_job_status)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": true
+        },
+        {
+          "name": "MAX_SPEND_USDC",
+          "description": "Maximum USDC amount per escrow job enforced by local spendControls (default: 10)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        },
+        {
+          "name": "BASE_MAINNET_RPC_URL",
+          "description": "Custom Base Mainnet RPC URL (defaults to https://mainnet.base.org)",
+          "isRequired": false,
+          "format": "string",
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "name": "base-agent-escrow-mcp",
+  "version": "1.0.0",
+  "description": "Deterministic USDC escrow MCP server for autonomous AI agents on Base Mainnet.",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "base-agent-escrow-mcp": "index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md",
+    "skill.md"
+  ],
+  "mcpName": "io.github.luckyluke300/base-agent-escrow",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "base",
+    "usdc",
+    "escrow",
+    "ai-agents",
+    "web3"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/luckyluke300/agent-escrow.git"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "dotenv": "^16.4.7",
+    "viem": "^2.23.0",
+    "zod": "^3.24.2"
+  }
+}

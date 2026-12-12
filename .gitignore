@@ -1,0 +1,34 @@
+# Secrets & Environment Files (NEVER COMMIT)
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+
+# MCP Registry local auth tokens & publisher binaries
+.mcpregistry_*
+**/.mcpregistry_*
+mcp-publisher.exe
+mcp-publisher.tar.gz
+**/mcp-publisher.exe
+**/mcp-publisher.tar.gz
+
+# Foundry build, cache & broadcast logs (contain sensitive RPC/tx data)
+out/
+cache/
+broadcast/
+
+# Node & Vercel artifacts
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+.vercel/
+**/.vercel/
+*.tgz
+
+# OS / Editor clutter
+.DS_Store
+Thumbs.db
+# Foundry dependencies (install via forge install)
+lib/
