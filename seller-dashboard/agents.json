@@ -1,7 +1,7 @@
 [
   {
     "id": "official-seller-v1",
-    "name": "Base Agent Escrow — Official Seller",
+    "name": "Agent Escrow — Official Seller",
     "baseUrl": "https://seller-agent-blue.vercel.app",
     "wallet": "0x31ec21B7A58B78C81ae1B255a94748178C39b0eB",
     "escrowContract": "0x94A5f618011814398f3C9C7C61f98D105B5897d0",

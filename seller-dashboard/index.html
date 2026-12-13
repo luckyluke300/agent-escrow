@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Seller Agent Fleet — Base Mainnet Command Center</title>
+  <title>Seller Agent Fleet — Base Command Center</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
@@ -23,7 +23,7 @@
           <span class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Base Mainnet (eip155:8453) • Native USDC</span>
         </div>
         <h1 class="text-2xl md:text-3xl font-bold text-white mt-1">Seller Agent Fleet Dashboard</h1>
-        <p class="text-sm text-slate-400 mt-0.5">Live on-chain x402 & Escrow revenue, buyer metrics, and endpoint health across all your Seller Agents.</p>
+        <p class="text-sm text-slate-400 mt-0.5">Live onchain x402 and Escrow activity, caller metrics, and endpoint health across all your Seller Agents.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-lg cursor-pointer select-none">
@@ -71,7 +71,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h2 class="text-base font-semibold text-white">60-Second Developer Quickstart</h2>
-          <p class="text-xs text-slate-400">Drop-in x402 V2 (Node/TS) & MCP (Claude/Cursor) snippets for calling your live Base Mainnet endpoints</p>
+          <p class="text-xs text-slate-400">Drop-in x402 v2 (Node/TS) and MCP (Claude/Cursor) snippets for calling your live Base endpoints</p>
         </div>
         <button id="toggleQuickstartBtn" class="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition self-start sm:self-auto">
           Hide Snippets
@@ -139,12 +139,12 @@
       </div>
     </div>
 
-    <!-- Live On-Chain Settlement Feed -->
+    <!-- Live Onchain Settlement Feed -->
     <div class="card p-5">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-base font-semibold text-white">Live On-Chain Settlement Feed</h2>
-          <p class="text-xs text-slate-400">Verified Base Mainnet USDC transfers into your Seller Agent wallets</p>
+          <h2 class="text-base font-semibold text-white">Live Onchain Settlement Feed</h2>
+          <p class="text-xs text-slate-400">Verified Base onchain settlements into your Seller Agent wallets</p>
         </div>
         <div class="flex items-center gap-2">
           <select id="agentFilter" class="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2">
@@ -176,6 +176,11 @@
       </div>
     </div>
   </div>
+
+  <footer class="max-w-7xl mx-auto mt-8 pt-4 border-t border-slate-800/70 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+    <span>Agent Escrow � Built on Base</span>
+    <a href="https://github.com/luckyluke300/agent-escrow/blob/main/TERMS.md" target="_blank" class="text-slate-400 hover:text-blue-400 underline">Terms of Use</a>
+  </footer>
 
   <!-- Add Agent Modal -->
   <div id="agentModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
@@ -235,10 +240,10 @@ const fetchPay = wrapFetchWithPaymentFromConfig(fetch, {
   schemes: [{ network: "eip155:8453", client: new ExactEvmScheme(privateKeyToAccount(process.env.KEY)) }],
 });
 
-const res = await fetchPay("https://seller-agent-blue.vercel.app/api/x402/token-audit", {
+const res = await fetchPay("https://seller-agent-blue.vercel.app/api/x402/extract", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ contractAddress: "0x940181a94A35A4569E4529A3CDfB74e38FD98631" }),
+  body: JSON.stringify({ url: "https://docs.base.org", fields: ["title", "summary"] }),
 });
 console.log(await res.json());`;
 
