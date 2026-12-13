@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seller Agent Fleet — Base Mainnet Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    body { background: #090d16; color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .card { background: #111827; border: 1px solid #1f2937; border-radius: 0.75rem; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+  <div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Base Mainnet (eip155:8453) • Native USDC</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-bold text-white mt-1">Seller Agent Fleet Dashboard</h1>
+        <p class="text-sm text-slate-400 mt-0.5">Live on-chain x402 & Escrow revenue, buyer metrics, and endpoint health across all your Seller Agents.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900 border border-slate-700 px-3 py-2 rounded-lg cursor-pointer select-none">
+          <input id="includeSelfToggle" type="checkbox" checked class="accent-blue-500" />
+          Include Self-Tests
+        </label>
+        <button id="refreshBtn" class="px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          ↻ Refresh
+        </button>
+        <button id="exportBtn" class="px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          Export JSON
+        </button>
+        <button id="openModalBtn" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition">
+          + Add Seller Agent
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="card p-5">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Total Fleet Revenue</div>
+        <div id="kpiRevenue" class="text-2xl font-bold text-white mt-1 mono">$0.00</div>
+        <div id="kpiRevenueSplit" class="text-xs text-slate-400 mt-1">x402: $0.00 • Escrow: $0.00</div>
+      </div>
+      <div class="card p-5">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Paid Settlements</div>
+        <div id="kpiCalls" class="text-2xl font-bold text-white mt-1 mono">0</div>
+        <div id="kpiCallsSplit" class="text-xs text-slate-400 mt-1">0 x402 • 0 Escrow</div>
+      </div>
+      <div class="card p-5">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Unique Paying Wallets</div>
+        <div id="kpiBuyers" class="text-2xl font-bold text-white mt-1 mono">0</div>
+        <div id="kpiRepeat" class="text-xs text-slate-400 mt-1">0 repeat buyers</div>
+      </div>
+      <div class="card p-5">
+        <div class="text-xs text-slate-400 uppercase tracking-wide">Fleet Health</div>
+        <div id="kpiHealth" class="text-2xl font-bold text-emerald-400 mt-1 mono">-- / --</div>
+        <div id="kpiLatency" class="text-xs text-slate-400 mt-1">Avg latency: -- ms</div>
+      </div>
+    </div>
+
+    <!-- Revenue Chart -->
+    <div class="card p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">Daily USDC Revenue (Fleet-Wide)</h2>
+          <p class="text-xs text-slate-400">Stacked by payment rail: x402 / Direct vs. Escrow Referee</p>
+        </div>
+        <span id="lastUpdated" class="text-xs text-slate-500 mono">Syncing...</span>
+      </div>
+      <div class="h-64">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Registered Seller Agents -->
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">Registered Seller Agents</h2>
+          <p class="text-xs text-slate-400">Performance, live endpoints, and wallet balances per agent</p>
+        </div>
+        <span id="agentCountBadge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 mono">0 agents</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+              <th class="py-3 pr-4">Agent</th>
+              <th class="py-3 px-4">Status / Latency</th>
+              <th class="py-3 px-4">Paid Routes</th>
+              <th class="py-3 px-4">Revenue (USDC)</th>
+              <th class="py-3 px-4">Settlements</th>
+              <th class="py-3 px-4">Buyers</th>
+              <th class="py-3 pl-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="agentsTableBody" class="divide-y divide-slate-800/70">
+            <tr><td colspan="7" class="py-6 text-center text-slate-500">Loading agents...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live On-Chain Settlement Feed -->
+    <div class="card p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base font-semibold text-white">Live On-Chain Settlement Feed</h2>
+          <p class="text-xs text-slate-400">Verified Base Mainnet USDC transfers into your Seller Agent wallets</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="agentFilter" class="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2">
+            <option value="ALL">All Agents</option>
+          </select>
+          <select id="railFilter" class="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-3 py-2">
+            <option value="ALL">All Rails</option>
+            <option value="x402">x402 / Direct</option>
+            <option value="escrow">Escrow</option>
+          </select>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+              <th class="py-3 pr-4">Time</th>
+              <th class="py-3 px-4">Agent</th>
+              <th class="py-3 px-4">Rail</th>
+              <th class="py-3 px-4">Payer</th>
+              <th class="py-3 px-4 text-right">Amount</th>
+              <th class="py-3 pl-4 text-right">Proof</th>
+            </tr>
+          </thead>
+          <tbody id="txTableBody" class="divide-y divide-slate-800/70">
+            <tr><td colspan="6" class="py-6 text-center text-slate-500">Fetching Base Mainnet settlements...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Agent Modal -->
+  <div id="agentModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="card w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-semibold text-white">Add Seller Agent</h3>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="addAgentForm" class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Agent Name *</label>
+          <input id="fName" required placeholder="e.g. Base Tx Preflight Agent" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Base URL *</label>
+          <input id="fUrl" required type="url" placeholder="https://my-new-agent.vercel.app" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white mono" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Seller Wallet (payTo 0x...) *</label>
+          <input id="fWallet" required pattern="^0x[a-fA-F0-9]{40}$" placeholder="0x31ec21B7A58B78C81ae1B255a94748178C39b0eB" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white mono" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Escrow Contract (Optional 0x...)</label>
+          <input id="fEscrow" placeholder="0x94A5f618011814398f3C9C7C61f98D105B5897d0" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white mono" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Category</label>
+          <input id="fCategory" placeholder="e.g. DeFi Security, Data Feed" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="cancelModalBtn" class="px-4 py-2 text-xs rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-500">Save Agent</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const USDC_BASE = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913".toLowerCase();
+    const STORAGE_KEY = "seller_agent_fleet_v1";
+    const FALLBACK_AGENTS = [
+      {
+        id: "official-seller-v1",
+        name: "Base Agent Escrow — Official Seller",
+        baseUrl: "https://seller-agent-blue.vercel.app",
+        wallet: "0x31ec21B7A58B78C81ae1B255a94748178C39b0eB",
+        escrowContract: "0x94A5f618011814398f3C9C7C61f98D105B5897d0",
+        category: "Token Audit & Extraction"
+      }
+    ];
+
+    let agents = [];
+    let fleetMetrics = [];
+    let allTransactions = [];
+    let chartInstance = null;
+
+    function shortAddr(addr) {
+      if (!addr || addr.length < 10) return addr || "--";
+      return `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+    }
+
+    function fmtUsd(num) {
+      return `$${Number(num || 0).toFixed(2)}`;
+    }
+
+    async function loadAgentsConfig() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch {}
+      }
+      try {
+        const res = await fetch("./agents.json", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json) && json.length > 0) return json;
+        }
+      } catch {}
+      return FALLBACK_AGENTS;
+    }
+
+    function saveAgentsConfig(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    async function probeAgentHealth(agent) {
+      const cleanUrl = agent.baseUrl.replace(/\/+$/, "");
+      const start = performance.now();
+      let online = false;
+      let latencyMs = null;
+      let routes = [];
+
+      // Try OpenAPI discovery first, then /api/catalog
+      try {
+        const res = await fetch(`${cleanUrl}/openapi.json`, { cache: "no-store" });
+        latencyMs = Math.round(performance.now() - start);
+        if (res.ok) {
+          online = true;
+          const spec = await res.json();
+          if (spec && spec.paths) {
+            for (const [path, methods] of Object.entries(spec.paths)) {
+              const op = methods.post || methods.get;
+              const price = op?.["x-payment-info"]?.price?.amount;
+              routes.push({ path, price: price ? `$${price}` : "paid" });
+            }
+          }
+        }
+      } catch {}
+
+      if (!online) {
+        try {
+          const s2 = performance.now();
+          const res = await fetch(`${cleanUrl}/api/catalog`, { cache: "no-store" });
+          latencyMs = Math.round(performance.now() - s2);
+          if (res.ok) {
+            online = true;
+            const cat = await res.json();
+            if (Array.isArray(cat.services)) {
+              routes = cat.services.map(s => ({
+                path: s.x402?.endpoint || s.service,
+                price: s.x402?.price || `$${s.escrow?.minPriceUsdc || "?"}`
+              }));
+            }
+          }
+        } catch {}
+      }
+
+      return { online, latencyMs, routes };
+    }
+
+    async function fetchWalletUsdcTransfers(wallet) {
+      const url = `https://base.blockscout.com/api/v2/addresses/${wallet}/token-transfers?type=ERC-20&token=${USDC_BASE}`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json();
+      const items = Array.isArray(data.items) ? data.items : [];
+      const lowerWallet = wallet.toLowerCase();
+
+      return items
+        .filter(it => (it.to?.hash || "").toLowerCase() === lowerWallet)
+        .map(it => {
+          const decimals = Number(it.total?.decimals ?? 6);
+          const amount = Number(it.total?.value ?? 0) / Math.pow(10, decimals);
+          return {
+            txHash: it.tx_hash || it.transaction_hash || "",
+            timestamp: it.timestamp || new Date().toISOString(),
+            from: (it.from?.hash || "").toLowerCase(),
+            to: lowerWallet,
+            amount
+          };
+        });
+    }
+
+    async function syncFleet() {
+      const refreshBtn = document.getElementById("refreshBtn");
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = "Syncing...";
+
+      // Deduplicate Blockscout queries if multiple agents share one wallet
+      const uniqueWallets = [...new Set(agents.map(a => a.wallet.toLowerCase()))];
+      const walletTransfersMap = new Map();
+
+      await Promise.all(
+        uniqueWallets.map(async w => {
+          try {
+            const txs = await fetchWalletUsdcTransfers(w);
+            walletTransfersMap.set(w, txs);
+          } catch {
+            walletTransfersMap.set(w, []);
+          }
+        })
+      );
+
+      const healthResults = await Promise.all(agents.map(a => probeAgentHealth(a)));
+
+      // Map transactions to agents (if multiple agents share a wallet, attach to the first agent using that wallet to avoid double counting)
+      const assignedWallets = new Set();
+      allTransactions = [];
+
+      fleetMetrics = agents.map((agent, idx) => {
+        const lowerWallet = agent.wallet.toLowerCase();
+        const lowerEscrow = (agent.escrowContract || "").toLowerCase();
+        const isPrimaryForWallet = !assignedWallets.has(lowerWallet);
+        assignedWallets.add(lowerWallet);
+
+        const rawTxs = isPrimaryForWallet ? (walletTransfersMap.get(lowerWallet) || []) : [];
+        const taggedTxs = rawTxs.map(tx => {
+          const isSelf = tx.from === lowerWallet;
+          const rail = lowerEscrow && tx.from === lowerEscrow ? "escrow" : "x402";
+          return {
+            ...tx,
+            agentId: agent.id,
+            agentName: agent.name,
+            rail,
+            isSelf
+          };
+        });
+
+        allTransactions.push(...taggedTxs);
+
+        return {
+          agent,
+          health: healthResults[idx],
+          txs: taggedTxs,
+          sharedWalletNote: !isPrimaryForWallet
+        };
+      });
+
+      allTransactions.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+      document.getElementById("lastUpdated").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = "↻ Refresh";
+
+      populateAgentFilter();
+      renderDashboard();
+    }
+
+    function populateAgentFilter() {
+      const sel = document.getElementById("agentFilter");
+      const current = sel.value;
+      sel.innerHTML = `<option value="ALL">All Agents</option>` +
+        agents.map(a => `<option value="${a.id}">${a.name}</option>`).join("");
+      if ([...sel.options].some(o => o.value === current)) sel.value = current;
+    }
+
+    function renderDashboard() {
+      const includeSelf = document.getElementById("includeSelfToggle").checked;
+      const filteredTxs = allTransactions.filter(tx => includeSelf || !tx.isSelf);
+
+      // KPIs
+      let totalRev = 0, x402Rev = 0, escrowRev = 0;
+      let x402Calls = 0, escrowCalls = 0;
+      const buyerCounts = new Map();
+
+      for (const tx of filteredTxs) {
+        totalRev += tx.amount;
+        if (tx.rail === "escrow") {
+          escrowRev += tx.amount;
+          escrowCalls++;
+        } else {
+          x402Rev += tx.amount;
+          x402Calls++;
+        }
+        buyerCounts.set(tx.from, (buyerCounts.get(tx.from) || 0) + 1);
+      }
+
+      const uniqueBuyers = buyerCounts.size;
+      const repeatBuyers = [...buyerCounts.values()].filter(c => c > 1).length;
+      const onlineCount = fleetMetrics.filter(m => m.health.online).length;
+      const latencies = fleetMetrics.map(m => m.health.latencyMs).filter(v => typeof v === "number");
+      const avgLatency = latencies.length ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length) : "--";
+
+      document.getElementById("kpiRevenue").textContent = fmtUsd(totalRev);
+      document.getElementById("kpiRevenueSplit").textContent = `x402: ${fmtUsd(x402Rev)} • Escrow: ${fmtUsd(escrowRev)}`;
+      document.getElementById("kpiCalls").textContent = filteredTxs.length.toLocaleString();
+      document.getElementById("kpiCallsSplit").textContent = `${x402Calls} x402 • ${escrowCalls} Escrow`;
+      document.getElementById("kpiBuyers").textContent = uniqueBuyers.toLocaleString();
+      document.getElementById("kpiRepeat").textContent = `${repeatBuyers} repeat buyers`;
+      document.getElementById("kpiHealth").textContent = `${onlineCount} / ${fleetMetrics.length}`;
+      document.getElementById("kpiHealth").className = `text-2xl font-bold mt-1 mono ${onlineCount === fleetMetrics.length ? "text-emerald-400" : "text-amber-400"}`;
+      document.getElementById("kpiLatency").textContent = `Avg latency: ${avgLatency} ms`;
+      document.getElementById("agentCountBadge").textContent = `${fleetMetrics.length} ${fleetMetrics.length === 1 ? "agent" : "agents"}`;
+
+      renderAgentsTable(includeSelf);
+      renderChart(filteredTxs);
+      renderTxTable(filteredTxs);
+    }
+
+    function renderAgentsTable(includeSelf) {
+      const tbody = document.getElementById("agentsTableBody");
+      if (!fleetMetrics.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">No agents registered. Click "+ Add Seller Agent".</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = fleetMetrics.map(({ agent, health, txs, sharedWalletNote }) => {
+        const activeTxs = txs.filter(t => includeSelf || !t.isSelf);
+        const rev = activeTxs.reduce((s, t) => s + t.amount, 0);
+        const buyers = new Set(activeTxs.map(t => t.from)).size;
+        const routeHtml = health.routes.length
+          ? health.routes.map(r => `<span class="inline-block text-[11px] bg-slate-800 border border-slate-700 px-2 py-0.5 rounded mono mr-1 mb-1">${r.path.replace(/^\/api\/x402\//, "")} <span class="text-emerald-400">${r.price}</span></span>`).join("")
+          : `<span class="text-xs text-slate-500">No OpenAPI routes</span>`;
+
+        return `
+          <tr class="hover:bg-slate-800/30">
+            <td class="py-3.5 pr-4">
+              <div class="font-medium text-white">${agent.name}</div>
+              <div class="text-xs text-slate-400 mono">
+                <a href="${agent.baseUrl}" target="_blank" class="hover:text-blue-400">${agent.baseUrl.replace(/^https?:\/\//, "")}</a>
+                • <a href="https://basescan.org/address/${agent.wallet}" target="_blank" class="hover:text-blue-400">${shortAddr(agent.wallet)}</a>
+              </div>
+              ${sharedWalletNote ? `<div class="text-[11px] text-amber-400 mt-0.5">Shares wallet (revenue counted on primary agent)</div>` : ""}
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full ${health.online ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}">
+                <span class="w-1.5 h-1.5 rounded-full ${health.online ? "bg-emerald-400" : "bg-rose-400"}"></span>
+                ${health.online ? "Online" : "Offline"}
+              </span>
+              <div class="text-xs text-slate-500 mono mt-1">${health.latencyMs != null ? `${health.latencyMs} ms` : "--"}</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-xs">${routeHtml}</td>
+            <td class="py-3.5 px-4 font-semibold text-white mono">${fmtUsd(rev)}</td>
+            <td class="py-3.5 px-4 text-slate-300 mono">${activeTxs.length}</td>
+            <td class="py-3.5 px-4 text-slate-300 mono">${buyers}</td>
+            <td class="py-3.5 pl-4 text-right">
+              <button onclick="removeAgent('${agent.id}')" class="text-xs text-slate-500 hover:text-rose-400 transition">Remove</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderChart(txs) {
+      // Group last 14 days
+      const days = [];
+      const x402Map = {};
+      const escrowMap = {};
+      for (let i = 13; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const key = d.toISOString().slice(0, 10);
+        days.push(key);
+        x402Map[key] = 0;
+        escrowMap[key] = 0;
+      }
+
+      for (const tx of txs) {
+        const key = (tx.timestamp || "").slice(0, 10);
+        if (key in x402Map) {
+          if (tx.rail === "escrow") escrowMap[key] += tx.amount;
+          else x402Map[key] += tx.amount;
+        }
+      }
+
+      const ctx = document.getElementById("revenueChart").getContext("2d");
+      if (chartInstance) chartInstance.destroy();
+
+      chartInstance = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: days.map(d => d.slice(5)),
+          datasets: [
+            { label: "x402 / Direct (USDC)", data: days.map(d => Number(x402Map[d].toFixed(4))), backgroundColor: "#3b82f6", borderRadius: 4 },
+            { label: "Escrow Referee (USDC)", data: days.map(d => Number(escrowMap[d].toFixed(4))), backgroundColor: "#10b981", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { color: "#1f2937" }, ticks: { color: "#94a3b8" } },
+            y: { stacked: true, beginAtZero: true, grid: { color: "#1f2937" }, ticks: { color: "#94a3b8", callback: v => `$${v}` } }
+          },
+          plugins: {
+            legend: { labels: { color: "#cbd5e1", font: { size: 12 } } }
+          }
+        }
+      });
+    }
+
+    function renderTxTable(filteredTxs) {
+      const agentFilter = document.getElementById("agentFilter").value;
+      const railFilter = document.getElementById("railFilter").value;
+
+      const rows = filteredTxs.filter(tx => {
+        if (agentFilter !== "ALL" && tx.agentId !== agentFilter) return false;
+        if (railFilter !== "ALL" && tx.rail !== railFilter) return false;
+        return true;
+      }).slice(0, 50);
+
+      const tbody = document.getElementById("txTableBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">No matching USDC settlements found yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(tx => {
+        const railBadge = tx.rail === "escrow"
+          ? `<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-medium">Escrow</span>`
+          : `<span class="text-[11px] px-2 py-0.5 rounded bg-blue-500/15 text-blue-400 font-medium">x402</span>`;
+        const selfBadge = tx.isSelf
+          ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">Self-Test</span>`
+          : "";
+        return `
+          <tr class="hover:bg-slate-800/30">
+            <td class="py-3 pr-4 text-xs text-slate-400 mono">${new Date(tx.timestamp).toLocaleString()}</td>
+            <td class="py-3 px-4 text-xs text-white">${tx.agentName}</td>
+            <td class="py-3 px-4">${railBadge}${selfBadge}</td>
+            <td class="py-3 px-4 text-xs text-slate-300 mono">
+              <a href="https://basescan.org/address/${tx.from}" target="_blank" class="hover:text-blue-400">${shortAddr(tx.from)}</a>
+            </td>
+            <td class="py-3 px-4 text-right font-semibold text-emerald-400 mono">+${fmtUsd(tx.amount)}</td>
+            <td class="py-3 pl-4 text-right text-xs">
+              <a href="https://basescan.org/tx/${tx.txHash}" target="_blank" class="text-blue-400 hover:underline mono">BaseScan ↗</a>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.removeAgent = function(id) {
+      if (!confirm("Remove this Seller Agent from your dashboard?")) return;
+      agents = agents.filter(a => a.id !== id);
+      saveAgentsConfig(agents);
+      syncFleet();
+    };
+
+    // Modal & UI wiring
+    const modal = document.getElementById("agentModal");
+    document.getElementById("openModalBtn").onclick = () => { modal.classList.remove("hidden"); modal.classList.add("flex"); };
+    const closeModal = () => { modal.classList.add("hidden"); modal.classList.remove("flex"); };
+    document.getElementById("closeModalBtn").onclick = closeModal;
+    document.getElementById("cancelModalBtn").onclick = closeModal;
+
+    document.getElementById("addAgentForm").onsubmit = (e) => {
+      e.preventDefault();
+      const newAgent = {
+        id: `agent-${Date.now()}`,
+        name: document.getElementById("fName").value.trim(),
+        baseUrl: document.getElementById("fUrl").value.trim().replace(/\/+$/, ""),
+        wallet: document.getElementById("fWallet").value.trim(),
+        escrowContract: document.getElementById("fEscrow").value.trim(),
+        category: document.getElementById("fCategory").value.trim() || "Custom Agent"
+      };
+      agents.push(newAgent);
+      saveAgentsConfig(agents);
+      e.target.reset();
+      closeModal();
+      syncFleet();
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(agents, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "agents.json";
+      a.click();
+    };
+
+    document.getElementById("refreshBtn").onclick = syncFleet;
+    document.getElementById("includeSelfToggle").onchange = renderDashboard;
+    document.getElementById("agentFilter").onchange = renderDashboard;
+    document.getElementById("railFilter").onchange = renderDashboard;
+
+    // Boot
+    (async () => {
+      agents = await loadAgentsConfig();
+      await syncFleet();
+    })();
+  </script>
+</body>
+</html>
