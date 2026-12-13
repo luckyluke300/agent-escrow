@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/openapi.json",
+      "destination": "/api/discovery?type=openapi"
+    },
+    {
+      "source": "/.well-known/x402",
+      "destination": "/api/discovery?type=well-known"
+    },
+    {
       "source": "/api/x402/(.*)",
       "destination": "/api/x402"
     }
