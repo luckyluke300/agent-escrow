@@ -1,6 +1,7 @@
 import {
   createPublicClient,
   createWalletClient,
+  fallback,
   http,
   sha256,
   toBytes,
@@ -12,11 +13,19 @@ import { base } from "viem/chains";
 import { getServiceSpec } from "../lib/schemas.js";
 import { runTokenAudit, runStructuredExtract } from "../lib/services.js";
 
-const RPC_URL = process.env.BASE_MAINNET_RPC_URL || "https://mainnet.base.org";
+function cleanEnv(val) {
+  return val ? String(val).trim().replace(/^["']|["']$/g, "") : "";
+}
+
+const CUSTOM_RPC = cleanEnv(process.env.BASE_MAINNET_RPC_URL);
 const ESCROW_ADDRESS =
-  process.env.ESCROW_ADDRESS || "0x94A5f618011814398f3C9C7C61f98D105B5897d0";
+  cleanEnv(process.env.ESCROW_ADDRESS) || "0x94A5f618011814398f3C9C7C61f98D105B5897d0";
 const REFEREE_URL =
-  process.env.REFEREE_URL || "https://referee-roan.vercel.app/api/verify";
+  cleanEnv(process.env.REFEREE_URL) || "https://referee-roan.vercel.app/api/verify";
+
+const transports = CUSTOM_RPC
+  ? [http(CUSTOM_RPC), http("https://mainnet.base.org")]
+  : [http("https://mainnet.base.org"), http("https://base.llamarpc.com")];
 
 const ESCROW_ABI = [
   {
@@ -61,7 +70,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const rawKey = process.env.SELLER_PRIVATE_KEY;
+    const rawKey = cleanEnv(process.env.SELLER_PRIVATE_KEY);
     if (!rawKey) {
       return res.status(500).json({ error: "SELLER_PRIVATE_KEY is not configured" });
     }
@@ -80,11 +89,12 @@ export default async function handler(req, res) {
       });
     }
 
-    const publicClient = createPublicClient({ chain: base, transport: http(RPC_URL) });
+    const transport = fallback(transports);
+    const publicClient = createPublicClient({ chain: base, transport });
     const walletClient = createWalletClient({
       account: sellerAccount,
       chain: base,
-      transport: http(RPC_URL),
+      transport,
     });
 
     // 1. Verify on-chain escrow funding before doing any work
@@ -167,6 +177,8 @@ export default async function handler(req, res) {
   } catch (err) {
     return res.status(500).json({
       error: err.shortMessage || err.message || "Seller agent execution failed",
+      details: err.details || err.cause?.message || err.message,
+      status: err.status || null,
     });
   }
 }
