@@ -20,7 +20,7 @@ function getPayToAddress() {
   return "0x31ec21B7A58B78C81ae1B255a94748178C39b0eB";
 }
 
-const NETWORK = "eip155:8453"; // Base Mainnet (CAIP-2)
+const NETWORK = "eip155:8453"; // Base (CAIP-2)
 const PAY_TO = getPayToAddress();
 const PRICE_TOKEN_AUDIT = cleanEnv(process.env.X402_PRICE_TOKEN_AUDIT) || "$0.05";
 const PRICE_EXTRACT = cleanEnv(process.env.X402_PRICE_EXTRACT) || "$0.05";
@@ -37,7 +37,7 @@ const app = express();
 app.set("trust proxy", 1);
 app.use(express.json());
 
-// Expose x402 V2 headers for browser and agent clients
+// Expose x402 v2 headers for browser and agent clients
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, GET, OPTIONS");
@@ -66,7 +66,7 @@ app.use(
           },
         ],
         description:
-          "Base Mainnet ERC-20 token & contract risk audit (GoPlus + Honeypot.is + bytecode check).",
+          "Base ERC-20 token and contract risk audit (GoPlus + Honeypot.is + bytecode check).",
         mimeType: "application/json",
       },
       "POST /api/x402/extract": {

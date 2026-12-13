@@ -12,21 +12,21 @@ const PRICE_EXTRACT = parsePriceUsd(process.env.X402_PRICE_EXTRACT, "0.05");
 const OPENAPI_SPEC = {
   openapi: "3.1.0",
   info: {
-    title: "Base Agent Escrow — Seller Agent API",
+    title: "Agent Escrow — Seller Agent API",
     version: "1.1.0",
     description:
-      "Pay-per-call x402 data services on Base Mainnet (USDC): ERC-20 token risk auditing and structured web/document extraction.",
+      "Pay-per-call x402 data services on Base (USDC): ERC-20 token risk auditing and structured web/document extraction.",
     "x-guidance":
-      "All endpoints accept JSON POST bodies and charge fixed USDC on Base Mainnet (eip155:8453) via x402 V2. Send a POST request to receive a 402 Payment-Required challenge, then retry with the PAYMENT-SIGNATURE header.",
+      "All endpoints accept JSON POST bodies and charge fixed USDC on Base (eip155:8453) via x402 v2. Send a POST request to receive a 402 Payment-Required challenge, then retry with the PAYMENT-SIGNATURE header.",
   },
   servers: [{ url: BASE_URL }],
   paths: {
     "/api/x402/token-audit": {
       post: {
         operationId: "runTokenAudit",
-        summary: "Base Mainnet Token & Contract Risk Audit",
+        summary: "Base Token and Contract Risk Audit",
         description:
-          "Audits any Base Mainnet ERC-20 token or smart contract using GoPlus Security, Honeypot.is buy/sell simulation, and on-chain bytecode checks.",
+          "Audits any Base ERC-20 token or smart contract using GoPlus Security, Honeypot.is buy/sell simulation, and onchain bytecode checks.",
         tags: ["Security", "Base", "DeFi"],
         "x-payment-info": {
           protocols: [{ x402: {} }],
@@ -47,7 +47,7 @@ const OPENAPI_SPEC = {
                   contractAddress: {
                     type: "string",
                     pattern: "^0x[a-fA-F0-9]{40}$",
-                    description: "Base Mainnet ERC-20 token or contract address (0x...)",
+                    description: "Base ERC-20 token or contract address (0x...)",
                     example: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
                   },
                 },
@@ -58,7 +58,7 @@ const OPENAPI_SPEC = {
         },
         responses: {
           200: {
-            description: "Verified Base Mainnet token risk audit report",
+            description: "Verified Base token risk audit report",
             content: {
               "application/json": {
                 schema: {
@@ -108,7 +108,7 @@ const OPENAPI_SPEC = {
             },
           },
           402: {
-            description: "Payment Required (x402 V2 Base Mainnet USDC challenge)",
+            description: "Payment Required (x402 v2 Base USDC challenge)",
           },
         },
       },
@@ -193,7 +193,7 @@ const OPENAPI_SPEC = {
             },
           },
           402: {
-            description: "Payment Required (x402 V2 Base Mainnet USDC challenge)",
+            description: "Payment Required (x402 v2 Base USDC challenge)",
           },
         },
       },

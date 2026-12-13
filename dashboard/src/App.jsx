@@ -224,7 +224,7 @@ export default function App() {
     try {
       await window.ethereum.request({
         method: "wallet_switchEthereumChain",
-        params: [{ chainId: "0x2105" }], // Base Mainnet (8453)
+        params: [{ chainId: "0x2105" }], // Base (8453)
       });
     } catch {
       // User can switch manually if needed
@@ -303,9 +303,9 @@ export default function App() {
       <div style={styles.container}>
         <header style={styles.header}>
           <div>
-            <h1 style={{ margin: 0, fontSize: 24 }}>Base Agent Escrow</h1>
+            <h1 style={{ margin: 0, fontSize: 24 }}>Agent Escrow</h1>
             <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: 13 }}>
-              Operator Control Panel · <strong style={{ color: "#4ade80" }}>Base Mainnet</strong> ·{" "}
+              Operator Control Panel · <strong style={{ color: "#4ade80" }}>Base</strong> · <a href="https://github.com/luckyluke300/agent-escrow/blob/main/TERMS.md" target="_blank" rel="noreferrer" style={{ color: "#94a3b8", textDecoration: "underline" }}>Terms of Use</a> ·{" "}
               <a
                 href={`https://basescan.org/address/${ESCROW_ADDRESS}`}
                 target="_blank"
@@ -374,7 +374,7 @@ export default function App() {
           <h2 style={styles.sectionTitle}>Escrow Jobs & Verification Logs</h2>
           {jobs.length === 0 ? (
             <p style={{ color: "#94a3b8", fontSize: 14 }}>
-              No Base Mainnet jobs recorded yet.
+              No Base jobs recorded yet.
             </p>
           ) : (
             <table style={styles.table}>

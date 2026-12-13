@@ -42,7 +42,7 @@ export default function handler(req, res) {
   });
 
   return res.status(200).json({
-    agent: "Base Agent Escrow — Official Seller Agent",
+    agent: "Agent Escrow — Official Seller Agent",
     network: "base-mainnet",
     caip2: "eip155:8453",
     escrowContract:
@@ -50,7 +50,7 @@ export default function handler(req, res) {
     sellerAddress,
     paymentRails: {
       x402: "Instant HTTP 402 pay-per-call in Base USDC (gasless EIP-3009 via Coinbase CDP Facilitator).",
-      escrow: "Lock USDC on Base Mainnet against schemaJson, then POST { jobId, service, input } to /api/fulfill for Referee-verified settlement.",
+      escrow: "Lock USDC on Base against schemaJson, then POST { jobId, service, input } to /api/fulfill for Referee-verified settlement.",
     },
     services: catalog,
   });
