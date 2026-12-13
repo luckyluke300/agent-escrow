@@ -1,0 +1,8 @@
+{
+  "name": "base-agent-escrow-seller",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "viem": "^2.23.0"
+  }
+}

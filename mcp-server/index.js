@@ -27,6 +27,8 @@ const USDC_ADDRESS =
   process.env.USDC_ADDRESS || "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const REFEREE_URL =
   process.env.REFEREE_URL || "https://referee-roan.vercel.app/api/verify";
+const DEFAULT_SELLER_URL =
+  process.env.SELLER_AGENT_URL || "https://seller-agent-blue.vercel.app";
 const MAX_SPEND_USDC = Number(process.env.MAX_SPEND_USDC || "10");
 
 const publicClient = createPublicClient({
@@ -136,20 +138,50 @@ const ESCROW_ABI = [
 
 const server = new McpServer({
   name: "base-agent-escrow",
-  version: "1.0.0",
+  version: "1.1.0",
 });
 
-// Tool 1: Lock USDC in Base Mainnet escrow (with client spendControls enforced)
+// Tool 1: Discover available paid Seller Agent services & exact JSON schemas
+server.tool(
+  "list_seller_services",
+  "Fetch the live catalog of paid Base Mainnet Seller Agent services, minimum USDC prices, seller address, and exact JSON Schemas.",
+  {
+    sellerUrl: z
+      .string()
+      .optional()
+      .describe("Optional custom seller agent base URL (defaults to official Base Agent Escrow Seller Agent)"),
+  },
+  async ({ sellerUrl }) => {
+    const baseUrl = (sellerUrl || DEFAULT_SELLER_URL).replace(/\/+$/, "");
+    const res = await fetch(`${baseUrl}/api/catalog`);
+    if (!res.ok) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify({ error: `Catalog request failed (HTTP ${res.status})` }),
+          },
+        ],
+      };
+    }
+    const catalog = await res.json();
+    return {
+      content: [{ type: "text", text: JSON.stringify(catalog, null, 2) }],
+    };
+  }
+);
+
+// Tool 2: Lock USDC in Base Mainnet escrow (with client spendControls enforced)
 server.tool(
   "lock_escrow",
   "Lock USDC in Base Mainnet escrow for a seller agent with a JSON Schema spec.",
   {
     idempotencyKey: z.string().describe("Unique job key to prevent duplicate charges"),
     seller: z.string().describe("Seller wallet address (0x...)"),
-    amountUsdc: z.number().positive().describe("Amount in USDC (e.g., 5 for $5)"),
+    amountUsdc: z.number().positive().describe("Amount in USDC (e.g., 0.5 for $0.50)"),
     deadlineMinutes: z.number().int().min(5).default(60),
     disputeWindowMinutes: z.number().int().min(5).max(15).default(5),
-    schemaJson: z.string().describe("Stringified JSON Schema used by the referee"),
+    schemaJson: z.string().describe("Exact stringified JSON Schema used by the referee"),
   },
   async ({
     idempotencyKey,
@@ -235,7 +267,36 @@ server.tool(
   }
 );
 
-// Tool 2: Submit deliverable proof & trigger the Automated Referee
+// Tool 3: Trigger a funded Seller Agent to fulfill the job & run automated verification
+server.tool(
+  "request_fulfillment",
+  "Request the live Seller Agent to execute a funded escrow job, commit proof on-chain, trigger the Referee, and return the verified JSON deliverable.",
+  {
+    jobId: z.string().describe("Funded bytes32 jobId (0x...) returned by lock_escrow"),
+    service: z.string().describe('Service ID from list_seller_services (e.g., "token-audit" or "extract")'),
+    inputJson: z.string().describe("Stringified JSON input matching the service's expected input"),
+    sellerUrl: z
+      .string()
+      .optional()
+      .describe("Optional custom seller agent base URL (defaults to official Seller Agent)"),
+  },
+  async ({ jobId, service, inputJson, sellerUrl }) => {
+    const baseUrl = (sellerUrl || DEFAULT_SELLER_URL).replace(/\/+$/, "");
+    const input = JSON.parse(inputJson);
+
+    const res = await fetch(`${baseUrl}/api/fulfill`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jobId, service, input }),
+    });
+    const data = await res.json();
+    return {
+      content: [{ type: "text", text: JSON.stringify(data, null, 2) }],
+    };
+  }
+);
+
+// Tool 4: Submit deliverable proof manually & trigger the Automated Referee
 server.tool(
   "submit_deliverable",
   "Commit decisionHash on Base Mainnet and trigger the live Vercel referee for instant verification.",
@@ -299,7 +360,7 @@ server.tool(
   }
 );
 
-// Tool 3: Read live job status from Base Mainnet (works without a private key)
+// Tool 5: Read live job status from Base Mainnet (works without a private key)
 server.tool(
   "get_job_status",
   "Check the live on-chain status of an escrow job on Base Mainnet.",
@@ -337,7 +398,7 @@ server.tool(
   }
 );
 
-// Tool 4: Open a Tier 2 dispute or escalate to Tier 3 ($5 USDC bond)
+// Tool 6: Open a Tier 2 dispute or escalate to Tier 3 ($5 USDC bond)
 server.tool(
   "dispute_job",
   "Open a Tier 2 dispute during the dispute window, or escalate to Tier 3 human arbitration.",

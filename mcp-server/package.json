@@ -1,6 +1,6 @@
 {
   "name": "base-agent-escrow-mcp",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Deterministic USDC escrow MCP server for autonomous AI agents on Base Mainnet.",
   "type": "module",
   "main": "index.js",
