@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/x402/(.*)",
+      "destination": "/api/x402"
+    }
+  ]
+}
