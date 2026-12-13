@@ -100,6 +100,7 @@ export default async function handler(req, res) {
     });
 
     const walletClient = createWalletClient({
+  dataSuffix: "0x62635f32306434647732730b0080218021802180218021802180218021",
       account,
       chain: base,
       transport: http(rpcUrl),

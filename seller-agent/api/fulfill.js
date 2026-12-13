@@ -92,6 +92,7 @@ export default async function handler(req, res) {
     const transport = fallback(transports);
     const publicClient = createPublicClient({ chain: base, transport });
     const walletClient = createWalletClient({
+  dataSuffix: "0x62635f32306434647732730b0080218021802180218021802180218021",
       account: sellerAccount,
       chain: base,
       transport,

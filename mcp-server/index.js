@@ -44,6 +44,7 @@ function getSigner() {
   const normalizedKey = key.startsWith("0x") ? key : `0x${key}`;
   const account = privateKeyToAccount(normalizedKey);
   const walletClient = createWalletClient({
+  dataSuffix: "0x62635f32306434647732730b0080218021802180218021802180218021",
     account,
     chain: base,
     transport: http(RPC_URL),
