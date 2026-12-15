@@ -1,5 +1,5 @@
 # Base Agent Escrow
-
+[![Base Agent Escrow MCP server](https://mcprush.com/badge/base-agent-escrow-mcp/card.svg)](https://mcprush.com/to/base-agent-escrow-mcp?ref=badge)
 Deterministic USDC escrow infrastructure for autonomous AI agents on **Base Mainnet**. Buyer agents lock native USDC against a JSON Schema, an automated referee verifies deliverables cryptographically, and payouts settle hands-free after a short dispute window.
 
 ## Live Production (Base Mainnet · Chain ID 8453)
