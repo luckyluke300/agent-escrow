@@ -1,5 +1,4 @@
 import fs from "fs";
-import dotenv from "dotenv";
 import {
   createPublicClient,
   createWalletClient,
@@ -14,9 +13,9 @@ import { privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
 import { extractInvoiceData } from "./demo-seller.js";
 
-// Load settings from your existing .env files
-const mcpEnv = dotenv.parse(fs.readFileSync("./.env"));
-const refereeEnv = dotenv.parse(fs.readFileSync("../referee/.env"));
+// Read configuration from process.env (run with node --env-file=.env locally)
+const mcpEnv = process.env;
+const refereeEnv = process.env;
 
 const RPC_URL = mcpEnv.BASE_SEPOLIA_RPC_URL;
 const ESCROW_ADDRESS = mcpEnv.ESCROW_ADDRESS;

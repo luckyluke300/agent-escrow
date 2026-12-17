@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 import { fileURLToPath } from "url";
-import dotenv from "dotenv";
-dotenv.config({ path: fileURLToPath(new URL("./.env", import.meta.url)) });
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -151,7 +149,7 @@ server.tool(
       .string()
       .optional()
       .describe("Optional custom seller agent base URL (defaults to official Agent Escrow Seller Agent)"),
-  },
+  }, {"readOnlyHint":true,"destructiveHint":false,"idempotentHint":true,"openWorldHint":true},
   async ({ sellerUrl }) => {
     const baseUrl = (sellerUrl || DEFAULT_SELLER_URL).replace(/\/+$/, "");
     const res = await fetch(`${baseUrl}/api/catalog`);
@@ -183,7 +181,7 @@ server.tool(
     deadlineMinutes: z.number().int().min(5).default(60),
     disputeWindowMinutes: z.number().int().min(5).max(15).default(5),
     schemaJson: z.string().describe("Exact stringified JSON Schema used by the referee"),
-  },
+  }, {"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false,"openWorldHint":true},
   async ({
     idempotencyKey,
     seller,
@@ -280,7 +278,7 @@ server.tool(
       .string()
       .optional()
       .describe("Optional custom seller agent base URL (defaults to official Seller Agent)"),
-  },
+  }, {"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false,"openWorldHint":true},
   async ({ jobId, service, inputJson, sellerUrl }) => {
     const baseUrl = (sellerUrl || DEFAULT_SELLER_URL).replace(/\/+$/, "");
     const input = JSON.parse(inputJson);
@@ -306,7 +304,7 @@ server.tool(
     schemaJson: z.string().describe("Original stringified JSON Schema"),
     inputJson: z.string().describe("Stringified job input"),
     outputJson: z.string().describe("Stringified seller output"),
-  },
+  }, {"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false,"openWorldHint":true},
   async ({ jobId, schemaJson, inputJson, outputJson }) => {
     const signer = getSigner();
     if (!signer) {
@@ -365,7 +363,7 @@ server.tool(
 server.tool(
   "get_job_status",
   "Check the live onchain status of an escrow job on Base.",
-  { jobId: z.string().describe("Bytes32 jobId (0x...)") },
+  { jobId: z.string().describe("Bytes32 jobId (0x...)") }, {"readOnlyHint":true,"destructiveHint":false,"idempotentHint":true,"openWorldHint":true},
   async ({ jobId }) => {
     const job = await publicClient.readContract({
       address: ESCROW_ADDRESS,
@@ -406,7 +404,7 @@ server.tool(
   {
     jobId: z.string().describe("Bytes32 jobId (0x...)"),
     escalateToTier3: z.boolean().default(false),
-  },
+  }, {"readOnlyHint":false,"destructiveHint":true,"idempotentHint":false,"openWorldHint":true},
   async ({ jobId, escalateToTier3 }) => {
     const signer = getSigner();
     if (!signer) {

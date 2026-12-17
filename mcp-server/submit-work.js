@@ -1,5 +1,4 @@
 import fs from "fs";
-import dotenv from "dotenv";
 import {
   createPublicClient,
   createWalletClient,
@@ -18,14 +17,14 @@ if (!jobId || !jobId.startsWith("0x") || jobId.length !== 66) {
   process.exit(1);
 }
 
-const mcpEnv = dotenv.parse(fs.readFileSync("./.env"));
-const mainnetEnv = dotenv.parse(fs.readFileSync("../.env.mainnet"));
+const mcpEnv = process.env;
+const mainnetEnv = process.env;
 
 const RPC_URL = mcpEnv.BASE_MAINNET_RPC_URL || mainnetEnv.BASE_MAINNET_RPC_URL;
 const ESCROW_ADDRESS = mcpEnv.ESCROW_ADDRESS;
 const REFEREE_URL = mcpEnv.REFEREE_URL;
 
-// Uses Wallet A from .env.mainnet as the seller
+// Uses SELLER_PRIVATE_KEY from process.env
 const sellerAccount = privateKeyToAccount(mainnetEnv.DEPLOYER_PRIVATE_KEY);
 
 const publicClient = createPublicClient({ chain: base, transport: http(RPC_URL) });
