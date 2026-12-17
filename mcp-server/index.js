@@ -145,12 +145,12 @@ const server = new McpServer({
 // Tool 1: Discover available paid Seller Agent services & exact JSON schemas
 server.tool(
   "list_seller_services",
-  "Fetch the live catalog of paid Base Mainnet Seller Agent services, minimum USDC prices, seller address, and exact JSON Schemas.",
+  "Fetch the live catalog of paid Base Seller Agent services, minimum USDC prices, seller address, and exact JSON Schemas.",
   {
     sellerUrl: z
       .string()
       .optional()
-      .describe("Optional custom seller agent base URL (defaults to official Base Agent Escrow Seller Agent)"),
+      .describe("Optional custom seller agent base URL (defaults to official Agent Escrow Seller Agent)"),
   },
   async ({ sellerUrl }) => {
     const baseUrl = (sellerUrl || DEFAULT_SELLER_URL).replace(/\/+$/, "");
@@ -172,10 +172,10 @@ server.tool(
   }
 );
 
-// Tool 2: Lock USDC in Base Mainnet escrow (with client spendControls enforced)
+// Tool 2: Lock USDC in Base escrow (with client spendControls enforced)
 server.tool(
   "lock_escrow",
-  "Lock USDC in Base Mainnet escrow for a seller agent with a JSON Schema spec.",
+  "Lock USDC in Base escrow for a seller agent with a JSON Schema spec.",
   {
     idempotencyKey: z.string().describe("Unique job key to prevent duplicate charges"),
     seller: z.string().describe("Seller wallet address (0x...)"),
@@ -271,7 +271,7 @@ server.tool(
 // Tool 3: Trigger a funded Seller Agent to fulfill the job & run automated verification
 server.tool(
   "request_fulfillment",
-  "Request the live Seller Agent to execute a funded escrow job, commit proof on-chain, trigger the Referee, and return the verified JSON deliverable.",
+  "Request the live Seller Agent to execute a funded escrow job, commit proof onchain, trigger the Referee, and return the verified JSON deliverable.",
   {
     jobId: z.string().describe("Funded bytes32 jobId (0x...) returned by lock_escrow"),
     service: z.string().describe('Service ID from list_seller_services (e.g., "token-audit" or "extract")'),
@@ -300,7 +300,7 @@ server.tool(
 // Tool 4: Submit deliverable proof manually & trigger the Automated Referee
 server.tool(
   "submit_deliverable",
-  "Commit decisionHash on Base Mainnet and trigger the live Vercel referee for instant verification.",
+  "Commit decisionHash on Base and trigger the live Vercel referee for instant verification.",
   {
     jobId: z.string().describe("Bytes32 jobId (0x...)"),
     schemaJson: z.string().describe("Original stringified JSON Schema"),
@@ -361,10 +361,10 @@ server.tool(
   }
 );
 
-// Tool 5: Read live job status from Base Mainnet (works without a private key)
+// Tool 5: Read live job status from Base (works without a private key)
 server.tool(
   "get_job_status",
-  "Check the live on-chain status of an escrow job on Base Mainnet.",
+  "Check the live onchain status of an escrow job on Base.",
   { jobId: z.string().describe("Bytes32 jobId (0x...)") },
   async ({ jobId }) => {
     const job = await publicClient.readContract({

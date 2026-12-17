@@ -23,7 +23,7 @@ const fetchWithPayment = wrapFetchWithPaymentFromConfig(fetch, {
 
 const url = "https://seller-agent-blue.vercel.app/api/x402/token-audit";
 const payload = {
-  contractAddress: "0x940181a94A35A4569E4529A3CDfB74e38FD98631", // Aerodrome (AERO)
+  contractAddress: process.env.TEST_CONTRACT_ADDRESS || "0x94A5f618011814398f3C9C7C61f98D105B5897d0", // Agent Escrow contract on Base
 };
 
 console.log("Calling:", url);
